@@ -1,12 +1,12 @@
 <?php
+session_start();
+
 require_once __DIR__ . '/includes/db.php';
 
 $errors = [];
-$success = false;
 
 $username = "";
 $email = "";
-
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     // Get form values
@@ -74,12 +74,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $insertStmt->execute();
             $insertStmt->close();
 
-            $success = true;
+            // Store a success message for the login page
+            $_SESSION['registration_success'] = "Account created successfully! You can now log in.";
 
-            // Clear the form values after successful registration
-            $username = "";
-            $email = "";
-
+            // Redirect to the login page
+            header("Location: login.php");
+            exit;
         } catch (mysqli_sql_exception $e) {
             $errors[] = "Registration failed. Please try again.";
         }
@@ -89,6 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -101,117 +102,107 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body>
 
-<div class="account-container">
+    <div class="account-container">
 
-    <div class="account-card">
+        <div class="account-card">
 
-        <a href="index.php" class="brand">
-            <span class="brand-icon">A</span>
-            <span>Aegis <strong>Tech</strong></span>
-        </a>
+            <a href="index.php" class="brand">
+                <span class="brand-icon">A</span>
+                <span>Aegis <strong>Tech</strong></span>
+            </a>
 
-        <div class="account-heading">
-            <p class="eyebrow">JOIN THE COMMUNITY</p>
-            <h1>Create Account</h1>
-            <p>Register to enjoy your Aegis Tech experience.</p>
+            <div class="account-heading">
+                <p class="eyebrow">JOIN THE COMMUNITY</p>
+                <h1>Create Account</h1>
+                <p>Register to enjoy your Aegis Tech experience.</p>
+            </div>
+
+            
+
+            <?php if (!empty($errors)): ?>
+
+                <div class="message error">
+                    <ul>
+                        <?php foreach ($errors as $error): ?>
+                            <li><?= htmlspecialchars($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+
+            <?php endif; ?>
+
+            <form action="" method="POST" id="registerForm">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your username"
+                        value="<?= htmlspecialchars($username) ?>"
+                        minlength="3"
+                        maxlength="50"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        value="<?= htmlspecialchars($email) ?>"
+                        maxlength="100"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="At least 8 characters"
+                        minlength="8"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Enter your password again"
+                        minlength="8"
+                        required>
+                </div>
+
+                <button type="submit" class="register-button">
+                    Create Account
+                </button>
+
+            </form>
+
+            <div class="account-footer">
+                Already have an account?
+                <a href="login.php">Login</a>
+            </div>
+
+            <a href="index.php" class="back-home">
+                ← Back to Home
+            </a>
+
         </div>
-
-        <?php if ($success): ?>
-
-            <div class="message success">
-                Account created successfully!
-                You can now log in using your new account.
-            </div>
-
-        <?php endif; ?>
-
-        <?php if (!empty($errors)): ?>
-
-            <div class="message error">
-                <ul>
-                    <?php foreach ($errors as $error): ?>
-                        <li><?= htmlspecialchars($error) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-
-        <?php endif; ?>
-
-        <form action="" method="POST" id="registerForm">
-
-            <div class="form-group">
-                <label for="username">Username</label>
-
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    placeholder="Enter your username"
-                    value="<?= htmlspecialchars($username) ?>"
-                    minlength="3"
-                    maxlength="50"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="email">Email Address</label>
-
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="Enter your email"
-                    value="<?= htmlspecialchars($email) ?>"
-                    maxlength="100"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="password">Password</label>
-
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="At least 8 characters"
-                    minlength="8"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="confirm_password">Confirm Password</label>
-
-                <input
-                    type="password"
-                    id="confirm_password"
-                    name="confirm_password"
-                    placeholder="Enter your password again"
-                    minlength="8"
-                    required
-                >
-            </div>
-
-            <button type="submit" class="register-button">
-                Create Account
-            </button>
-
-        </form>
-
-        <div class="account-footer">
-            Already have an account?
-            <a href="login.php">Login</a>
-        </div>
-
-        <a href="index.php" class="back-home">
-            ← Back to Home
-        </a>
 
     </div>
 
-</div>
-
 </body>
+
 </html>

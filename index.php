@@ -244,7 +244,7 @@ require_once __DIR__ . '/includes/auth.php';
 
                     <h3>Brand</h3>
 
-                    <?php foreach (["Aegis", "ASUS", "MSI", "Dell", "HP", "Lenovo"] as $brand): ?>
+                    <?php foreach (["Aegis", "ASUS", "MSI", "Dell", "HP", "Lenovo","head"] as $brand): ?>
 
                         <label class="filter-option">
                             <input
@@ -328,9 +328,7 @@ require_once __DIR__ . '/includes/auth.php';
 
                     <?php endforeach; ?>
 
-                    <p class="filter-note">
-                        Additional feature filters will be connected later.
-                    </p>
+                    
 
                 </div>
 

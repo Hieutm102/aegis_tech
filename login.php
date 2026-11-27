@@ -18,6 +18,12 @@ if (isset($_SESSION['user_id'])) {
 $errors = [];
 $loginIdentifier = "";
 
+// Get registration success message, if available
+$registrationSuccess = $_SESSION['registration_success'] ?? '';
+
+// Clear the message so it only appears once
+unset($_SESSION['registration_success']);
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $loginIdentifier = trim($_POST["login_identifier"] ?? "");
@@ -116,7 +122,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <h1>Login</h1>
                 <p>Sign in to continue your Aegis Tech experience.</p>
             </div>
+            <?php if (!empty($registrationSuccess)): ?>
 
+                <div class="message success">
+                    <?= htmlspecialchars($registrationSuccess) ?>
+                </div>
+
+            <?php endif; ?>
             <?php if (!empty($errors)): ?>
 
                 <div class="message error">
@@ -172,7 +184,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
 
     </div>
-<script src="assets/js/login.js"></script>
+    <script src="assets/js/login.js"></script>
 </body>
 
 </html>

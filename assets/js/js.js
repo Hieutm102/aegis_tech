@@ -1,567 +1,466 @@
-
 document.addEventListener("DOMContentLoaded", () => {
-
-    /* =========================================
+  /* =========================================
        ELEMENTS
     ========================================= */
 
-    const productGrid = document.getElementById("productGrid");
+  const productGrid = document.getElementById("productGrid");
 
-    if (!productGrid) return;
+  if (!productGrid) return;
 
-    const productCards = Array.from(
-        productGrid.querySelectorAll(".product-card")
-    );
+  const productCards = Array.from(
+    productGrid.querySelectorAll(".product-card"),
+  );
 
-    const searchForm = document.getElementById("searchForm");
-    const searchInput = document.getElementById("searchInput");
-    const sortSelect = document.getElementById("sortSelect");
-    const productCount = document.getElementById("productCount");
-    const emptyState = document.getElementById("emptyState");
-    const clearFiltersButton = document.getElementById("clearFilters");
-    const resetSearchButton = document.getElementById("resetSearch");
-    const activeFilters = document.getElementById("activeFilters");
-    const toast = document.getElementById("toast");
-    const toolbarTitle = document.querySelector(".catalog-toolbar h2");
+  const searchForm = document.getElementById("searchForm");
+  const searchInput = document.getElementById("searchInput");
+  const sortSelect = document.getElementById("sortSelect");
+  const productCount = document.getElementById("productCount");
+  const emptyState = document.getElementById("emptyState");
+  const clearFiltersButton = document.getElementById("clearFilters");
+  const resetSearchButton = document.getElementById("resetSearch");
+  const activeFilters = document.getElementById("activeFilters");
+  const toast = document.getElementById("toast");
+  const toolbarTitle = document.querySelector(".catalog-toolbar h2");
 
-    /* =========================================
+  /* =========================================
        CATEGORY GROUPS
     ========================================= */
 
-    const categoryGroups = {
-        desktop: [
-            "Gaming PC",
-            "Office PC",
-            "Mini PC",
-            "All-in-One"
-        ],
+  const categoryGroups = {
+    desktop: ["Gaming PC", "Office PC", "Mini PC", "All-in-One"],
 
-        laptops: [
-            "Creator Laptop",
-            "Work Laptop"
-        ],
+    laptops: ["Creator Laptop", "Work Laptop"],
 
-        components: [
-            "CPU",
-            "GPU",
-            "RAM",
-            "Motherboard",
-            "Storage",
-            "Power Supply"
-        ],
+    components: ["CPU", "GPU", "RAM", "Motherboard", "Storage", "Power Supply"],
 
-        accessories: [
-            "Monitor",
-            "Keyboard",
-            "Mouse",
-            "Headset",
-            "Webcam"
-        ]
-    };
+    accessories: ["Monitor", "Keyboard", "Mouse", "Headset", "Webcam"],
+  };
 
-    const groupTitles = {
-        desktop: "Explore our Desktop PCs",
-        laptops: "Explore our Laptops",
-        components: "Explore Computer Components",
-        accessories: "Explore Computer Accessories"
-    };
+  const groupTitles = {
+    desktop: "Explore our Desktop PCs",
+    laptops: "Explore our Laptops",
+    components: "Explore Computer Components",
+    accessories: "Explore Computer Accessories",
+  };
 
-    let activeNavGroup = null;
-    let quickCategory = null;
-    let toastTimeout;
+  let activeNavGroup = null;
+  let quickCategory = null;
+  let toastTimeout;
 
-    /* =========================================
+  /* =========================================
        TOAST NOTIFICATION
     ========================================= */
 
-    function showToast(message) {
+  function showToast(message) {
+    if (!toast) return;
 
-        if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
 
-        toast.textContent = message;
-        toast.classList.add("show");
+    clearTimeout(toastTimeout);
 
-        clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 2500);
+  }
 
-        toastTimeout = setTimeout(() => {
-            toast.classList.remove("show");
-        }, 2500);
-    }
-
-    /* =========================================
+  /* =========================================
        FILTER HELPERS
     ========================================= */
 
-    function getCheckedValues(name) {
+  function getCheckedValues(name) {
+    return Array.from(
+      document.querySelectorAll(`input[name="${name}"]:checked`),
+    ).map((input) => input.value);
+  }
 
-        return Array.from(
-            document.querySelectorAll(
-                `input[name="${name}"]:checked`
-            )
-        ).map(input => input.value);
+  function getPriceRange() {
+    const selected = document.querySelector('input[name="priceRange"]:checked');
 
-    }
+    if (!selected) return null;
 
-    function getPriceRange() {
+    const [min, max] = selected.value.split("-").map(Number);
 
-        const selected = document.querySelector(
-            'input[name="priceRange"]:checked'
-        );
+    return { min, max };
+  }
 
-        if (!selected) return null;
+  function updateToolbarTitle() {
+    if (!toolbarTitle) return;
 
-        const [min, max] = selected.value.split("-").map(Number);
+    toolbarTitle.textContent =
+      quickCategory ||
+      (activeNavGroup ? groupTitles[activeNavGroup] : "Explore our PCs");
+  }
 
-        return { min, max };
-    }
-
-    function updateToolbarTitle() {
-
-        if (!toolbarTitle) return;
-
-        toolbarTitle.textContent =
-            quickCategory ||
-            (activeNavGroup
-                ? groupTitles[activeNavGroup]
-                : "Explore our PCs");
-    }
-
-    /* =========================================
+  /* =========================================
        APPLY FILTERS
     ========================================= */
 
-    function applyFilters() {
+  function applyFilters() {
+    const query = searchInput.value.trim().toLowerCase();
 
-        const query = searchInput.value.trim().toLowerCase();
+    const selectedBrands = getCheckedValues("brand");
+    const selectedCategories = getCheckedValues("category");
 
-        const selectedBrands = getCheckedValues("brand");
-        const selectedCategories = getCheckedValues("category");
+    const priceRange = getPriceRange();
 
-        const priceRange = getPriceRange();
+    let visibleCount = 0;
 
-        let visibleCount = 0;
+    productCards.forEach((card) => {
+      const name = card.dataset.name.toLowerCase();
+      const brand = card.dataset.brand.toLowerCase();
+      const category = card.dataset.category;
+      const price = Number(card.dataset.price);
 
-        productCards.forEach(card => {
+      // Search
+      const matchesSearch =
+        !query ||
+        name.includes(query) ||
+        brand.includes(query) ||
+        category.toLowerCase().includes(query);
 
-            const name = card.dataset.name.toLowerCase();
-            const brand = card.dataset.brand.toLowerCase();
-            const category = card.dataset.category;
-            const price = Number(card.dataset.price);
+      // Brand
+      const matchesBrand =
+        selectedBrands.length === 0 ||
+        selectedBrands.includes(card.dataset.brand);
 
-            // Search
-            const matchesSearch =
-                !query ||
-                name.includes(query) ||
-                brand.includes(query) ||
-                category.toLowerCase().includes(query);
+      // Category group navigation
+      const matchesGroup =
+        !activeNavGroup || categoryGroups[activeNavGroup].includes(category);
 
-            // Brand
-            const matchesBrand =
-                selectedBrands.length === 0 ||
-                selectedBrands.includes(card.dataset.brand);
+      // Individual category selection
+      const matchesCategory =
+        selectedCategories.length === 0 ||
+        selectedCategories.includes(category);
 
-            // Category group navigation
-            const matchesGroup =
-                !activeNavGroup ||
-                categoryGroups[activeNavGroup].includes(category);
+      // Specific dropdown category
+      const matchesQuickCategory = !quickCategory || category === quickCategory;
 
-            // Individual category selection
-            const matchesCategory =
-                selectedCategories.length === 0 ||
-                selectedCategories.includes(category);
+      // Price
+      const matchesPrice =
+        !priceRange || (price >= priceRange.min && price <= priceRange.max);
 
-            // Specific dropdown category
-            const matchesQuickCategory =
-                !quickCategory ||
-                category === quickCategory;
+      const matches =
+        matchesSearch &&
+        matchesBrand &&
+        matchesGroup &&
+        matchesCategory &&
+        matchesQuickCategory &&
+        matchesPrice;
 
-            // Price
-            const matchesPrice =
-                !priceRange ||
-                (price >= priceRange.min && price <= priceRange.max);
+      card.hidden = !matches;
 
-            const matches =
-                matchesSearch &&
-                matchesBrand &&
-                matchesGroup &&
-                matchesCategory &&
-                matchesQuickCategory &&
-                matchesPrice;
+      if (matches) {
+        visibleCount++;
+      }
+    });
 
-            card.hidden = !matches;
+    productCount.textContent = visibleCount;
 
-            if (matches) {
-                visibleCount++;
-            }
+    emptyState.hidden = visibleCount !== 0;
+    productGrid.hidden = visibleCount === 0;
 
-        });
+    updateToolbarTitle();
+    renderActiveFilters();
+    sortVisibleProducts();
+  }
 
-        productCount.textContent = visibleCount;
-
-        emptyState.hidden = visibleCount !== 0;
-        productGrid.hidden = visibleCount === 0;
-
-        updateToolbarTitle();
-        renderActiveFilters();
-        sortVisibleProducts();
-    }
-
-    /* =========================================
+  /* =========================================
        ACTIVE FILTER DISPLAY
     ========================================= */
 
-    function renderActiveFilters() {
+  function renderActiveFilters() {
+    activeFilters.replaceChildren();
 
-        activeFilters.replaceChildren();
+    function addChip(label) {
+      const chip = document.createElement("span");
 
-        function addChip(label) {
+      chip.className = "filter-chip";
+      chip.textContent = `✓ ${label}`;
 
-            const chip = document.createElement("span");
-
-            chip.className = "filter-chip";
-            chip.textContent = `✓ ${label}`;
-
-            activeFilters.appendChild(chip);
-        }
-
-        if (activeNavGroup) {
-            addChip(groupTitles[activeNavGroup]);
-        }
-
-        if (quickCategory) {
-            addChip(quickCategory);
-        }
-
-        const selected = [
-            ...document.querySelectorAll(
-                'input[name="brand"]:checked, input[name="category"]:checked, input[name="priceRange"]:checked'
-            )
-        ];
-
-        selected.forEach(input => {
-
-            let label = input.value;
-
-            if (input.name === "priceRange") {
-
-                const [min, max] = input.value.split("-").map(Number);
-
-                label =
-                    `${min.toLocaleString("vi-VN")}₫ – ${max.toLocaleString("vi-VN")}₫`;
-            }
-
-            addChip(label);
-
-        });
-
-        if (searchInput.value.trim()) {
-            addChip(`Search: ${searchInput.value.trim()}`);
-        }
+      activeFilters.appendChild(chip);
     }
 
-    /* =========================================
+    if (activeNavGroup) {
+      addChip(groupTitles[activeNavGroup]);
+    }
+
+    if (quickCategory) {
+      addChip(quickCategory);
+    }
+
+    const selected = [
+      ...document.querySelectorAll(
+        'input[name="brand"]:checked, input[name="category"]:checked, input[name="priceRange"]:checked',
+      ),
+    ];
+
+    selected.forEach((input) => {
+      let label = input.value;
+
+      if (input.name === "priceRange") {
+        const [min, max] = input.value.split("-").map(Number);
+
+        label = `${min.toLocaleString("vi-VN")}₫ – ${max.toLocaleString("vi-VN")}₫`;
+      }
+
+      addChip(label);
+    });
+
+    if (searchInput.value.trim()) {
+      addChip(`Search: ${searchInput.value.trim()}`);
+    }
+  }
+
+  /* =========================================
        SORT PRODUCTS
     ========================================= */
 
-    function sortVisibleProducts() {
+  function sortVisibleProducts() {
+    const mode = sortSelect.value;
 
-        const mode = sortSelect.value;
+    const visibleCards = productCards
+      .filter((card) => !card.hidden)
+      .sort((a, b) => {
+        const priceA = Number(a.dataset.price);
+        const priceB = Number(b.dataset.price);
 
-        const visibleCards = productCards
-            .filter(card => !card.hidden)
-            .sort((a, b) => {
+        const nameA = a.dataset.name;
+        const nameB = b.dataset.name;
 
-                const priceA = Number(a.dataset.price);
-                const priceB = Number(b.dataset.price);
+        if (mode === "price-low") {
+          return priceA - priceB;
+        }
 
-                const nameA = a.dataset.name;
-                const nameB = b.dataset.name;
+        if (mode === "price-high") {
+          return priceB - priceA;
+        }
 
-                if (mode === "price-low") {
-                    return priceA - priceB;
-                }
+        if (mode === "name") {
+          return nameA.localeCompare(nameB);
+        }
 
-                if (mode === "price-high") {
-                    return priceB - priceA;
-                }
+        return Number(a.dataset.index) - Number(b.dataset.index);
+      });
 
-                if (mode === "name") {
-                    return nameA.localeCompare(nameB);
-                }
+    visibleCards.forEach((card) => {
+      productGrid.appendChild(card);
+    });
+  }
 
-                return Number(a.dataset.index) -
-                    Number(b.dataset.index);
-
-            });
-
-        visibleCards.forEach(card => {
-            productGrid.appendChild(card);
-        });
-    }
-
-    /* =========================================
+  /* =========================================
        CLEAR FILTERS
     ========================================= */
 
-    function clearAllFilters() {
+  function clearAllFilters() {
+    searchInput.value = "";
 
-        searchInput.value = "";
+    document
+      .querySelectorAll(
+        'input[name="brand"], input[name="category"], input[name="priceRange"]',
+      )
+      .forEach((input) => {
+        input.checked = false;
+      });
 
-        document.querySelectorAll(
-            'input[name="brand"], input[name="category"], input[name="priceRange"]'
-        ).forEach(input => {
-            input.checked = false;
-        });
+    sortSelect.value = "featured";
 
-        sortSelect.value = "featured";
+    activeNavGroup = null;
+    quickCategory = null;
 
-        activeNavGroup = null;
-        quickCategory = null;
+    productCards.forEach((card) => {
+      card.hidden = false;
+    });
 
-        productCards.forEach(card => {
-            card.hidden = false;
-        });
+    applyFilters();
+  }
 
-        applyFilters();
-    }
-
-    /* =========================================
+  /* =========================================
        NAVIGATION GROUP FILTERS
     ========================================= */
 
-    document.querySelectorAll("[data-nav-group]").forEach(link => {
+  document.querySelectorAll("[data-nav-group]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const group = link.dataset.navGroup;
 
-        link.addEventListener("click", () => {
+      if (!categoryGroups[group]) return;
 
-            const group = link.dataset.navGroup;
+      // Reset other filters
+      searchInput.value = "";
 
-            if (!categoryGroups[group]) return;
-
-            // Reset other filters
-            searchInput.value = "";
-
-            document.querySelectorAll(
-                'input[name="brand"], input[name="category"], input[name="priceRange"]'
-            ).forEach(input => {
-                input.checked = false;
-            });
-
-            activeNavGroup = group;
-            quickCategory = null;
-
-            applyFilters();
-
+      document
+        .querySelectorAll(
+          'input[name="brand"], input[name="category"], input[name="priceRange"]',
+        )
+        .forEach((input) => {
+          input.checked = false;
         });
 
-    });
+      activeNavGroup = group;
+      quickCategory = null;
 
-    /* =========================================
+      applyFilters();
+    });
+  });
+
+  /* =========================================
        DESKTOP PC DROPDOWN CATEGORY FILTERS
     ========================================= */
 
-    document.querySelectorAll("[data-nav-category]").forEach(link => {
+  document.querySelectorAll("[data-nav-category]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const category = link.dataset.navCategory;
 
-        link.addEventListener("click", () => {
+      searchInput.value = "";
 
-            const category = link.dataset.navCategory;
-
-            searchInput.value = "";
-
-            document.querySelectorAll(
-                'input[name="brand"], input[name="category"], input[name="priceRange"]'
-            ).forEach(input => {
-                input.checked = false;
-            });
-
-            activeNavGroup = "desktop";
-            quickCategory = category;
-
-            applyFilters();
-
+      document
+        .querySelectorAll(
+          'input[name="brand"], input[name="category"], input[name="priceRange"]',
+        )
+        .forEach((input) => {
+          input.checked = false;
         });
 
-    });
+      activeNavGroup = "desktop";
+      quickCategory = category;
 
-    /* =========================================
+      applyFilters();
+    });
+  });
+
+  /* =========================================
        SEARCH
     ========================================= */
 
-    searchForm.addEventListener("submit", event => {
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
 
-        event.preventDefault();
+    applyFilters();
+  });
 
-        applyFilters();
+  searchInput.addEventListener("input", applyFilters);
 
-    });
-
-    searchInput.addEventListener("input", applyFilters);
-
-    /* =========================================
+  /* =========================================
        SIDEBAR FILTERS
     ========================================= */
 
-    document.querySelectorAll(
-        'input[name="brand"], input[name="category"], input[name="priceRange"]'
-    ).forEach(input => {
-
-        input.addEventListener("change", applyFilters);
-
+  document
+    .querySelectorAll(
+      'input[name="brand"], input[name="category"], input[name="priceRange"]',
+    )
+    .forEach((input) => {
+      input.addEventListener("change", applyFilters);
     });
 
-    /* =========================================
+  /* =========================================
        SORT SELECT
     ========================================= */
 
-    sortSelect.addEventListener("change", sortVisibleProducts);
+  sortSelect.addEventListener("change", sortVisibleProducts);
 
-    /* =========================================
+  /* =========================================
        CLEAR FILTER BUTTONS
     ========================================= */
 
-    clearFiltersButton.addEventListener("click", clearAllFilters);
+  clearFiltersButton.addEventListener("click", clearAllFilters);
 
-    resetSearchButton.addEventListener("click", clearAllFilters);
+  resetSearchButton.addEventListener("click", clearAllFilters);
 
-    /* =========================================
-       DEMO WISHLIST
+  /* =========================================
+        WISHLIST
     ========================================= */
 
-    document.querySelectorAll(".wishlist-button").forEach(button => {
+  document.querySelectorAll(".wishlist-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const isFavorite = button.classList.toggle("is-favorite");
 
-        button.addEventListener("click", () => {
+      button.textContent = isFavorite ? "♥" : "♡";
 
-            const isFavorite = button.classList.toggle("is-favorite");
+      button.setAttribute("aria-pressed", String(isFavorite));
 
-            button.textContent = isFavorite ? "♥" : "♡";
-
-            button.setAttribute(
-                "aria-pressed",
-                String(isFavorite)
-            );
-
-            showToast(
-                isFavorite
-                    ? "Added to your demo wishlist."
-                    : "Removed from your demo wishlist."
-            );
-
-        });
-
+      showToast(
+        isFavorite
+          ? "Added to your demo wishlist."
+          : "Removed from your demo wishlist.",
+      );
     });
+  });
 
-    /* =========================================
+  /* =========================================
        MOBILE NAVIGATION
     ========================================= */
 
-    const menuButton = document.getElementById("mobileMenuButton");
-    const navLinks = document.getElementById("navLinks");
+  const menuButton = document.getElementById("mobileMenuButton");
+  const navLinks = document.getElementById("navLinks");
 
-    if (menuButton && navLinks) {
+  if (menuButton && navLinks) {
+    menuButton.addEventListener("click", () => {
+      const isOpen = menuButton.getAttribute("aria-expanded") === "true";
 
-        menuButton.addEventListener("click", () => {
+      menuButton.setAttribute("aria-expanded", String(!isOpen));
 
-            const isOpen =
-                menuButton.getAttribute("aria-expanded") === "true";
+      navLinks.classList.toggle("is-open", !isOpen);
+    });
 
-            menuButton.setAttribute(
-                "aria-expanded",
-                String(!isOpen)
-            );
+    navLinks.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        menuButton.setAttribute("aria-expanded", "false");
 
-            navLinks.classList.toggle("is-open", !isOpen);
+        navLinks.classList.remove("is-open");
+      });
+    });
 
-        });
+    document.addEventListener("click", (event) => {
+      if (
+        !menuButton.contains(event.target) &&
+        !navLinks.contains(event.target)
+      ) {
+        menuButton.setAttribute("aria-expanded", "false");
 
-        navLinks.querySelectorAll("a").forEach(link => {
+        navLinks.classList.remove("is-open");
+      }
+    });
+  }
 
-            link.addEventListener("click", () => {
-
-                menuButton.setAttribute("aria-expanded", "false");
-
-                navLinks.classList.remove("is-open");
-
-            });
-
-        });
-
-        document.addEventListener("click", event => {
-
-            if (
-                !menuButton.contains(event.target) &&
-                !navLinks.contains(event.target)
-            ) {
-
-                menuButton.setAttribute("aria-expanded", "false");
-
-                navLinks.classList.remove("is-open");
-
-            }
-
-        });
-
-    }
-
-    /* =========================================
+  /* =========================================
        DESKTOP PC DROPDOWN TOGGLE
     ========================================= */
 
-    const dropdown = document.querySelector(".nav-dropdown");
-    const dropdownToggle = document.querySelector(".dropdown-toggle");
+  const dropdown = document.querySelector(".nav-dropdown");
+  const dropdownToggle = document.querySelector(".dropdown-toggle");
 
-    if (dropdown && dropdownToggle) {
+  if (dropdown && dropdownToggle) {
+    dropdownToggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-        dropdownToggle.addEventListener("click", event => {
+      const isOpen = dropdown.classList.toggle("is-open");
 
-            event.preventDefault();
-            event.stopPropagation();
+      dropdownToggle.setAttribute("aria-expanded", String(isOpen));
+    });
 
-            const isOpen = dropdown.classList.toggle("is-open");
+    document.addEventListener("click", (event) => {
+      if (!dropdown.contains(event.target)) {
+        dropdown.classList.remove("is-open");
 
-            dropdownToggle.setAttribute(
-                "aria-expanded",
-                String(isOpen)
-            );
+        dropdownToggle.setAttribute("aria-expanded", "false");
+      }
+    });
 
-        });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        dropdown.classList.remove("is-open");
 
-        document.addEventListener("click", event => {
+        dropdownToggle.setAttribute("aria-expanded", "false");
 
-            if (!dropdown.contains(event.target)) {
+        dropdownToggle.focus();
+      }
+    });
+  }
 
-                dropdown.classList.remove("is-open");
-
-                dropdownToggle.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-
-            }
-
-        });
-
-        document.addEventListener("keydown", event => {
-
-            if (event.key === "Escape") {
-
-                dropdown.classList.remove("is-open");
-
-                dropdownToggle.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-
-                dropdownToggle.focus();
-
-            }
-
-        });
-
-    }
-
-    /* =========================================
+  /* =========================================
        INITIALIZE STOREFRONT
     ========================================= */
 
-    applyFilters();
-
+  applyFilters();
 });
