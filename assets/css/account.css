@@ -1,0 +1,212 @@
+/* General Settings */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #09090f;
+    color: #ffffff;
+    min-height: 100vh;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Main Container */
+.account-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+    background:
+        radial-gradient(circle at top left, #8b5cf625, transparent 40%),
+        radial-gradient(circle at bottom right, #06b6d425, transparent 40%),
+        #09090f;
+}
+
+/* Registration Card */
+.account-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 40px;
+    background: #14141f;
+    border: 1px solid #303044;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px #00000080;
+}
+
+/* Brand */
+.brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 35px;
+}
+
+.brand strong {
+    color: #8b5cf6;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+    color: white;
+    font-size: 24px;
+}
+
+/* Heading */
+.account-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.eyebrow {
+    color: #06b6d4;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.account-heading h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.account-heading p:last-child {
+    color: #a1a1b5;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Form */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 9px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 14px 15px;
+    background: #1d1d2b;
+    border: 1px solid #38384d;
+    border-radius: 8px;
+    outline: none;
+    color: white;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.form-group input::placeholder {
+    color: #77778d;
+}
+
+.form-group input:focus {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px #8b5cf625;
+}
+
+/* Register Button */
+.register-button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #8b5cf6, #06b6d4);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.register-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px #8b5cf650;
+}
+
+/* Messages */
+.message {
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 22px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.message ul {
+    padding-left: 20px;
+}
+
+.success {
+    background: #16a34a20;
+    border: 1px solid #16a34a;
+    color: #86efac;
+}
+
+.error {
+    background: #ef444420;
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+}
+
+/* Footer */
+.account-footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #a1a1b5;
+    font-size: 14px;
+}
+
+.account-footer a {
+    color: #06b6d4;
+    font-weight: bold;
+}
+
+.account-footer a:hover {
+    text-decoration: underline;
+}
+
+.back-home {
+    display: block;
+    text-align: center;
+    margin-top: 25px;
+    color: #88889d;
+    font-size: 13px;
+}
+
+.back-home:hover {
+    color: white;
+}
+
+/* Mobile Responsive */
+@media (max-width: 500px) {
+    .account-card {
+        padding: 28px 20px;
+    }
+
+    .account-heading h1 {
+        font-size: 25px;
+    }
+}
