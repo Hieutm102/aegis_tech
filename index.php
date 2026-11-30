@@ -479,43 +479,52 @@ require_once __DIR__ . '/includes/auth.php';
                                 </div>
 
 
-                                <!-- STOCK STATUS -->
+                                                                <!-- STOCK STATUS -->
                                 <div class="stock-status">
-
-                                    <span class="stock-dot"></span>
-                                    In stock
-
+                                    <?php if ($product['stock_quantity'] > 0): ?>
+                                        <span class="stock-dot"></span>
+                                        In stock
+                                    <?php else: ?>
+                                        <span class="stock-dot" style="background:#ef4444;"></span>
+                                        Out of stock
+                                    <?php endif; ?>
                                 </div>
 
 
                                 <!-- PRODUCT ACTIONS -->
                                 <div class="product-actions">
 
-                                    <form action="add-to-cart.php" method="POST">
-                                        <input
-                                            type="hidden"
-                                            name="product_id"
-                                            value="<?= $index ?>">
+                                    <?php if ($product['stock_quantity'] > 0): ?>
+                                        <form action="add-to-cart.php" method="POST">
+                                            <input
+                                                type="hidden"
+                                                name="product_id"
+                                                value="<?= $index ?>">
 
-                                        <input
-                                            type="hidden"
-                                            name="quantity"
-                                            value="1">
+                                            <input
+                                                type="hidden"
+                                                name="quantity"
+                                                value="1">
 
-                                        <input
-                                            type="hidden"
-                                            name="redirect"
-                                            value="index.php">
+                                            <input
+                                                type="hidden"
+                                                name="redirect"
+                                                value="index.php">
 
-                                        <button
-                                            type="submit"
-                                            class="button button-primary add-to-cart">
+                                            <button
+                                                type="submit"
+                                                class="button button-primary add-to-cart">
 
-                                            <span>＋</span>
-                                            Add to cart
+                                                <span>＋</span>
+                                                Add to cart
 
+                                            </button>
+                                        </form>
+                                    <?php else: ?>
+                                        <button type="button" class="button button-primary add-to-cart" disabled style="opacity:0.5;cursor:not-allowed;">
+                                            Out of Stock
                                         </button>
-                                    </form>
+                                    <?php endif; ?>
 
                                     <a
                                         class="view-details"

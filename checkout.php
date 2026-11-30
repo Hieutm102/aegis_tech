@@ -64,6 +64,8 @@ if (empty($_SESSION['checkout_csrf'])) {
 
 $errors = [];
 $formValid = false;
+$orderPlaced = false;
+$orderId = 0;
 
 // Default form values.
 $customerName = $user['username'];
@@ -116,8 +118,172 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Please select a valid payment method.";
     }
 
+
     if (empty($errors)) {
-        $formValid = true;
+
+        try {
+
+            // Start a database transaction.
+            $conn->begin_transaction();
+
+            $orderItems = [];
+            $orderTotal = 0;
+
+            // Check the latest stock for every cart item.
+            foreach ($_SESSION['cart'] as $productId => $quantity) {
+
+                $productId = (int)$productId;
+                $quantity = (int)$quantity;
+
+                if ($productId <= 0 || $quantity <= 0) {
+                    throw new Exception("Invalid product quantity.");
+                }
+
+                // Lock the product row while checking stock.
+                $stockStmt = $conn->prepare(
+                    "SELECT product_name, price, stock_quantity
+                 FROM products
+                 WHERE product_id = ? AND status = 'active'
+                 FOR UPDATE"
+                );
+
+                $stockStmt->bind_param("i", $productId);
+                $stockStmt->execute();
+
+                $product = $stockStmt->get_result()->fetch_assoc();
+                $stockStmt->close();
+
+                if (!$product) {
+                    throw new Exception("A product is no longer available.");
+                }
+
+                $availableStock = (int)$product['stock_quantity'];
+
+                if ($quantity > $availableStock) {
+                    throw new Exception(
+                        $product['product_name'] .
+                            " only has " . $availableStock . " unit(s) remaining."
+                    );
+                }
+
+                $price = (float)$product['price'];
+                $subtotal = $price * $quantity;
+
+                $orderItems[] = [
+                    'product_id' => $productId,
+                    'name' => $product['product_name'],
+                    'price' => $price,
+                    'quantity' => $quantity,
+                    'subtotal' => $subtotal
+                ];
+
+                $orderTotal += $subtotal;
+            }
+
+            if (empty($orderItems)) {
+                throw new Exception("Your cart is empty.");
+            }
+
+            // Create the main order.
+            $orderStmt = $conn->prepare(
+                "INSERT INTO orders
+            (user_id, customer_name, customer_email, phone,
+             shipping_address, total_amount, payment_method)
+            VALUES (?, ?, ?, ?, ?, ?, ?)"
+            );
+
+            $orderStmt->bind_param(
+                "issssds",
+                $userId,
+                $customerName,
+                $customerEmail,
+                $phone,
+                $address,
+                $orderTotal,
+                $paymentMethod
+            );
+
+            $orderStmt->execute();
+            $orderId = $conn->insert_id;
+            $orderStmt->close();
+
+            // Prepare order item insertion.
+            $itemStmt = $conn->prepare(
+                "INSERT INTO order_items
+            (order_id, product_id, product_name, unit_price,
+             quantity, subtotal)
+            VALUES (?, ?, ?, ?, ?, ?)"
+            );
+
+            // Prepare stock deduction.
+            $updateStockStmt = $conn->prepare(
+                "UPDATE products
+             SET stock_quantity = stock_quantity - ?
+             WHERE product_id = ?
+             AND stock_quantity >= ?"
+            );
+
+            foreach ($orderItems as $item) {
+
+                $productId = $item['product_id'];
+                $productName = $item['name'];
+                $price = $item['price'];
+                $quantity = $item['quantity'];
+                $subtotal = $item['subtotal'];
+
+                // Save the individual order item.
+                $itemStmt->bind_param(
+                    "iisdid",
+                    $orderId,
+                    $productId,
+                    $productName,
+                    $price,
+                    $quantity,
+                    $subtotal
+                );
+
+                $itemStmt->execute();
+
+                // Deduct purchased quantity from stock.
+                $updateStockStmt->bind_param(
+                    "iii",
+                    $quantity,
+                    $productId,
+                    $quantity
+                );
+
+                $updateStockStmt->execute();
+
+                if ($updateStockStmt->affected_rows !== 1) {
+                    throw new Exception("Unable to update product stock.");
+                }
+            }
+
+            $itemStmt->close();
+            $updateStockStmt->close();
+
+            // Commit the order and stock changes.
+            $conn->commit();
+
+            // Clear the cart only after successful ordering.
+            $_SESSION['cart'] = [];
+
+            unset(
+                $_SESSION['cart_message'],
+                $_SESSION['checkout_csrf']
+            );
+
+            header("Location: index.php?order=success");
+            exit;
+        } catch (Throwable $e) {
+
+            // Undo database changes if something fails.
+            $conn->rollback();
+
+            error_log($e->getMessage());
+
+            $errors[] = $e->getMessage();
+        }
     }
 }
 ?>
@@ -278,7 +444,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
 
                         <button type="submit" class="place-order-button">
-                            Validate Checkout Information
+                            Place Order
                         </button>
 
                     </section>
